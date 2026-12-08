@@ -92,9 +92,9 @@ th{background:var(--gl);color:var(--g);position:sticky;top:0}
 <div id="toast" class="hide"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let H=[],orig=[],R=[],hist=[],rules=[],parts=[],act=0,fname='',wbk=null,dl=null,tt;
+let H=[],orig=[],R=[],hist=[],rules=[],parts=[],act=0,fname='',wbk=null,dl=null,tt,cols=null,pt;
 let ai=null;try{if(window.claude){window.claude.use("downloads").then(d=>dl=d).catch(()=>{});window.claude.use("sample").then(s=>ai=s).catch(()=>{})}}catch(e){}
-const OPS=[['gt','أكبر من'],['gte','أكبر من أو يساوي'],['lt','أصغر من'],['lte','أصغر من أو يساوي'],['eq','يساوي'],['ne','لا يساوي'],['contains','يحتوي على'],['empty','فارغ'],['notempty','غير فارغ']];
+const OPS=[['gt','أكبر من'],['gte','أكبر من أو يساوي'],['lt','أصغر من'],['lte','أصغر من أو يساوي'],['eq','يساوي'],['ne','لا يساوي'],['contains','يحتوي على'],['notcontains','لا يحتوي على'],['startswith','يبدأ بـ'],['endswith','ينتهي بـ'],['empty','فارغ'],['notempty','غير فارغ']];
 const opL=o=>OPS.find(x=>x[0]===o)[1],fmtN=n=>n.toLocaleString('en-US');
 const nd=s=>String(s).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,'.').replace(/[,،٬]/g,'');
 const nt=s=>String(s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652\u0640]/g,'').trim();
@@ -128,7 +128,7 @@ function loadSheet(n){
  const empt=H.filter((_,i)=>orig.length&&orig.every(r=>r[i]===''));if(empt.length)w.push('أعمدة فارغة تماماً: '+empt.join('، '));
  if(!orig.length)w.push('لا توجد صفوف بيانات بعد صف العناوين.');
  $('#warn').innerHTML=w.map(x=>`<div class="warn">⚠️ ${esc(x)}</div>`).join('');
- R=orig;hist=[];rules=[];parts=[];$('#sum').textContent='';$('#fn').textContent='📄 '+fname;
+ R=orig;hist=[];rules=[];parts=[];cols=null;$('#sum').textContent='';$('#fn').textContent='📄 '+fname;
  $('#fc').innerHTML=H.map((h,i)=>`<option value="${i}">${esc(h)}</option>`).join('');
  ['#data','#s2','#s3'].forEach(s=>$(s).classList.remove('hide'));$('#s4').classList.add('hide');
  renderAll();toast('تم تحميل الملف بنجاح ✓');
@@ -136,17 +136,17 @@ function loadSheet(n){
 function renderAll(){
  $('#stats').innerHTML=[[orig.length,'إجمالي الصفوف الأصلية'],[R.length,'الصفوف الحالية'],[H.length,'عدد الأعمدة'],[orig.length-R.length,'الصفوف المحذوفة']].map(x=>`<div class="st"><b>${fmtN(x[0])}</b><span>${x[1]}</span></div>`).join('');
  $('#tbl').innerHTML='<tr>'+H.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+R.slice(0,8).map(r=>'<tr>'+r.map(v=>`<td>${esc(show(v))}</td>`).join('')+'</tr>').join('');
- $('#undoBtn').disabled=!hist.length;renderRules();
+ $('#undoBtn').disabled=!hist.length;renderRules();persist();
 }
 
 /* ---------- التصفية ---------- */
-function match(r,x){const v=r[x.c],s=show(v).trim();
+function match(r,x){if(x.any)return x.any.some(y=>match(r,y));const v=r[x.c],s=show(v).trim();
  switch(x.op){case'empty':return s==='';case'notempty':return s!=='';
- case'contains':return nt(s).includes(nt(x.val));
+ case'contains':return nt(s).includes(nt(x.val));case'notcontains':return!nt(s).includes(nt(x.val));case'startswith':return nt(s).startsWith(nt(x.val));case'endswith':return nt(s).endsWith(nt(x.val));
  case'eq':case'ne':{const a=num(v),b=num(x.val),e=(!isNaN(a)&&!isNaN(b))?a===b:nt(s)===nt(x.val);return x.op==='eq'?e:!e}}
  const a=num(v),b=num(x.val);if(isNaN(a)||isNaN(b))return false;
  return x.op==='gt'?a>b:x.op==='gte'?a>=b:x.op==='lt'?a<b:a<=b}
-const label=x=>`${x.mode==='keep'?'إبقاء':'حذف'}: ${H[x.c]} ${opL(x.op)}${['empty','notempty'].includes(x.op)?'':' '+x.val}`;
+const lab1=x=>`${H[x.c]} ${opL(x.op)}${['empty','notempty'].includes(x.op)?'':' '+x.val}`;const label=x=>(x.mode==='keep'?'إبقاء: ':'حذف: ')+(x.any?x.any.map(lab1).join(' أو '):lab1(x));
 function renderRules(){$('#rules').innerHTML=rules.map((x,i)=>`<span class="chip">${esc(label(x))}<button data-i="${i}" title="حذف القاعدة">×</button></span>`).join('');$('#applyBtn').disabled=!rules.length}
 function applyRules(list){
  const b=R.length;hist.push(R);let cur=R;list.forEach(x=>{cur=cur.filter(r=>x.mode==='keep'?match(r,x):!match(r,x))});R=cur;parts=[];$('#s4').classList.add('hide');
@@ -198,7 +198,7 @@ $('#addBtn').onclick=()=>{const op=$('#fo').value,val=$('#fv').value.trim();if(!
 $('#rules').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){rules.splice(+i,1);renderRules()}};
 $('#applyBtn').onclick=()=>{const l=rules;rules=[];applyRules(l)};
 $('#undoBtn').onclick=()=>{if(hist.length){R=hist.pop();parts=[];$('#s4').classList.add('hide');$('#sum').textContent=`↩ تم التراجع. الصفوف الحالية: ${fmtN(R.length)}.`;renderAll()}};
-$('#resetBtn').onclick=()=>{R=orig;hist=[];rules=[];parts=[];$('#s4').classList.add('hide');$('#sum').textContent='↺ أُعيدت البيانات الأصلية.';renderAll()};
+$('#resetBtn').onclick=()=>{R=orig;hist=[];rules=[];parts=[];cols=null;$('#s4').classList.add('hide');$('#sum').textContent='↺ أُعيدت البيانات الأصلية.';renderAll()};
 
 /* ---------- التقسيم ---------- */
 function names(){return $('#names').value.split(/[\n,،]+/).map(s=>s.trim()).filter(Boolean)}
@@ -215,10 +215,10 @@ $('#splitBtn').onclick=async()=>{
  await busy(false);$('#s4').scrollIntoView({behavior:'smooth'});toast(`تم تقسيم ${fmtN(R.length)} صف إلى ${N} أقسام ✓`);
 };
 function renderParts(){
- $('#plist').innerHTML='<tr><th>#</th><th>القسم</th><th>الصفوف</th><th>ملف Excel</th></tr>'+parts.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(fn2(p))}.xlsx</td><td>${fmtN(p.rows.length)}</td><td><button data-d="${i}">⬇ تحميل</button> <button class="s" data-k="${i}">📋 نسخ</button></td></tr>`).join('');
+ persist();$('#plist').innerHTML='<tr><th>#</th><th>القسم</th><th>الصفوف</th><th>ملف Excel</th></tr>'+parts.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(fn2(p))}.xlsx</td><td>${fmtN(p.rows.length)}</td><td><button data-d="${i}">⬇ تحميل Excel</button></td></tr>`).join('');
  $('#tabs').innerHTML=parts.map((p,i)=>`<button class="${i===act?'a':''}" data-i="${i}">${esc(p.name)} (${fmtN(p.rows.length)})</button>`).join('');
  const p=parts[act];
- $('#panel').innerHTML=`<p style="margin:4px 0 8px"><b>${esc(p.name)}</b> — ${fmtN(p.rows.length)} صف</p><div class="tw"><table><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${p.rows.slice(0,5).map(r=>'<tr>'+r.map(v=>`<td>${esc(show(v))}</td>`).join('')+'</tr>').join('')}</table></div><div class="row" style="margin-top:10px"><button data-f="xlsx">⬇ تحميل Excel</button><button class="s" data-f="copy">📋 نسخ للصق في إكسل</button></div>`;
+ $('#panel').innerHTML=`<p style="margin:4px 0 8px"><b>${esc(p.name)}</b> — ${fmtN(p.rows.length)} صف</p><div class="tw"><table><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${p.rows.slice(0,5).map(r=>'<tr>'+r.map(v=>`<td>${esc(show(v))}</td>`).join('')+'</tr>').join('')}</table></div><div class="row" style="margin-top:10px"><button data-f="xlsx">⬇ تحميل ملف Excel</button></div>`;
 }
 $('#tabs').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){act=+i;renderParts()}};
 $('#panel').onclick=e=>{const f=e.target.dataset.f;if(f==='copy')copyPart(parts[act]);else if(f)one(parts[act],'xlsx')};
@@ -228,7 +228,9 @@ async function copyPart(p){const t=[H,...p.rows].map(r=>r.map(v=>show(v).replace
  toast(`تم نسخ ${fmtN(p.rows.length)} صف من «${p.name}» ✓ الصقها في إكسل`)}
 const safe=n=>n.replace(/[\\\/:*?"<>|]/g,'_').trim()||'قسم';
 function build(p,f){
- const ws=XLSX.utils.aoa_to_sheet([H,...p.rows],{cellDates:true});
+ const ix=cols||H.map((_,i)=>i),hh=ix.map(i=>H[i]),rr=p.rows.map(r=>ix.map(i=>r[i]));
+ const ws=XLSX.utils.aoa_to_sheet([hh,...rr],{cellDates:true});
+ ws['!cols']=hh.map((h,j)=>({wch:Math.min(40,Math.max(String(h).length,...rr.slice(0,200).map(r=>show(r[j]).length))+2)}));ws['!autofilter']={ref:ws['!ref']};
  if(f==='csv')return'\uFEFF'+XLSX.utils.sheet_to_csv(ws);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,p.name.replace(/[\\\/?*\[\]:]/g,'').slice(0,31)||'Sheet1');
  wb.Workbook={Views:[{RTL:true}]};return XLSX.write(wb,{bookType:'xlsx',type:'array'});
@@ -253,6 +255,45 @@ $('#file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 ['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('on')}));
 dz.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
 $('#sheetSel').onchange=e=>loadSheet(e.target.value);
+/* حفظ التقدم تلقائياً في المتصفح */
+function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('splitter',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function put(v){try{const d=await idb();d.transaction('s','readwrite').objectStore('s').put(v,'st')}catch(e){}}
+async function getSt(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('s').objectStore('s').get('st');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+function persist(){clearTimeout(pt);pt=setTimeout(()=>{if(!H.length)return;const m=new Map(orig.map((r,i)=>[r,i])),ix=a=>a.map(r=>m.get(r));put({fname,H,orig,R:ix(R),hist:hist.map(ix),parts:parts.map(p=>({name:p.name,rows:ix(p.rows)})),cols,act,base:$('#base').value,names:$('#names').value,nP:$('#nP').value})},400)}
+$('#base').addEventListener('input',persist);$('#names').addEventListener('input',persist);
+(async()=>{const st=await getSt();if(!st||!st.orig||!st.H||H.length)return;
+ H=st.H;orig=st.orig;const mp=a=>(a||[]).map(i=>orig[i]).filter(Boolean);R=mp(st.R);hist=(st.hist||[]).map(mp);parts=(st.parts||[]).map(p=>({name:p.name,rows:mp(p.rows)}));cols=st.cols||null;fname=st.fname||'';act=st.act||0;
+ $('#fn').textContent='📄 '+fname;$('#fc').innerHTML=H.map((h,i)=>`<option value="${i}">${esc(h)}</option>`).join('');
+ ['#data','#s2','#s3'].forEach(s=>$(s).classList.remove('hide'));$('#base').value=st.base||'';$('#names').value=st.names||'';$('#nP').value=st.nP||3;
+ renderAll();if(parts.length){if(act>=parts.length)act=0;$('#s4').classList.remove('hide');renderParts()}
+ toast('تمت استعادة عملك السابق ✓')})();
+/* منفّذ الأوامر بالذكاء الاصطناعي: يفهم أي صيغة */
+$('#nlBtn').onclick=async()=>{
+ const q=$('#nl').value.trim();if(!q)return;
+ const local=why=>{const r=parseNL(q);if(typeof r==='string'){toast((why||'')+r);return}applyRules([r]);toast('نُفّذ: '+label(r));$('#nl').value=''};
+ if(!ai)return local('الذكاء الاصطناعي غير متاح في هذا العرض. ');
+ const b=$('#nlBtn');b.disabled=true;b.textContent='⏳ جارٍ التنفيذ…';
+ try{
+  const p=`أنت منفّذ أوامر لجدول بيانات. افهم أي طلب بأي صياغة أو لهجة (خليجية أو غيرها) ولا تشترط صيغة محددة.\nعناوين الأعمدة (الفهرس يبدأ من 0): ${JSON.stringify(H)}\nعينة من الصفوف: ${JSON.stringify(R.slice(0,5).map(r=>r.map(show)))}\nعدد الصفوف الحالي: ${R.length}\nطلب المستخدم: ${q}\n\nأعد JSON فقط بلا أي نص آخر بهذا الشكل:\n{"steps":[...],"split":null,"filename":null,"reply":"جملة عربية قصيرة تلخص ما نُفّذ"}\nأنواع الخطوات (تُنفَّذ بالترتيب):\n{"type":"filter","mode":"del أو keep","any":[{"c":فهرس,"op":"gt|gte|lt|lte|eq|ne|contains|notcontains|startswith|endswith|empty|notempty","val":"نص"}]}  ← تُطبَّق الشروط داخل any بمعنى «أو»؛ للشرط «و» استخدم خطوتين متتاليتين من نوع keep.\n{"type":"sort","c":فهرس,"dir":"asc أو desc"}\n{"type":"dedupe","c":فهرس أو null}  ← إزالة المكرر\n{"type":"limit","n":عدد,"from":"first|last|random"}\n{"type":"cols","keep":[فهارس الأعمدة المطلوب تصديرها بالترتيب]}\nالتقسيم: "split":{"count":عدد,"names":[أسماء اختيارية]} للتقسيم العشوائي، أو {"by":فهرس عمود} للتقسيم حسب قيم عمود. ضعه فقط إذا طُلب تقسيم. filename فقط إذا طُلبت تسمية الملف.\nإذا كان الطلب لا يمكن تنفيذه بهذه الأدوات فنفّذ أقرب ما يمكن واشرح في reply، وإن لم يُفهم فاترك steps فارغة واشرح.`;
+  const o=await ai.json(p,{modelTier:'default'});
+  const okc=x=>x&&Number.isInteger(x.c)&&x.c>=0&&x.c<H.length&&OPS.some(y=>y[0]===x.op),mapc=x=>({c:x.c,op:x.op,val:String(x.val??'')});
+  let cur=R;const did=[],b0=R.length;
+  for(const s of(Array.isArray(o.steps)?o.steps:[])){if(!s)continue;
+   if(s.type==='filter'&&['del','keep'].includes(s.mode)){const cs=(Array.isArray(s.any)?s.any:[s]).filter(okc).map(mapc);if(cs.length){const x={mode:s.mode,any:cs};cur=cur.filter(r=>s.mode==='keep'?match(r,x):!match(r,x));did.push(label(x))}}
+   else if(s.type==='sort'&&okc({c:s.c,op:'eq'})){const k=s.c,d=s.dir==='desc'?-1:1;cur=cur.slice().sort((a,z)=>{const x=a[k],y=z[k],ex=show(x)==='',ey=show(y)==='';if(ex||ey)return ex-ey;const nx=num(x),ny=num(y);return d*((!isNaN(nx)&&!isNaN(ny))?nx-ny:show(x).localeCompare(show(y),'ar'))});did.push('ترتيب حسب '+H[k])}
+   else if(s.type==='dedupe'){const k=Number.isInteger(s.c)&&s.c>=0&&s.c<H.length?s.c:null,seen=new Set();cur=cur.filter(r=>{const key=k===null?r.map(show).join('¦'):nt(show(r[k]));if(seen.has(key))return false;seen.add(key);return true});did.push('إزالة المكرر')}
+   else if(s.type==='limit'&&+s.n>0){const n=Math.floor(+s.n);if(s.from==='last')cur=cur.slice(-n);else if(s.from==='random'){const a=cur.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}cur=a.slice(0,n)}else cur=cur.slice(0,n);did.push('تحديد '+fmtN(n)+' صف')}
+   else if(s.type==='cols'&&Array.isArray(s.keep)){const k=[...new Set(s.keep.filter(i=>Number.isInteger(i)&&i>=0&&i<H.length))];if(k.length){cols=k;did.push('أعمدة التصدير: '+k.map(i=>H[i]).join('، '))}}
+  }
+  if(did.length){hist.push(R);R=cur;parts=[];$('#s4').classList.add('hide');$('#sum').textContent=`✓ ${did.join(' ← ')} — الصفوف الآن ${fmtN(R.length)} (المحذوف ${fmtN(b0-R.length)})`;renderAll()}
+  if(o.filename)$('#base').value=String(o.filename).slice(0,60);
+  const s=o.split;let sp=false;
+  if(s&&Number.isInteger(s.by)&&s.by>=0&&s.by<H.length&&R.length){const g=new Map();R.forEach(r=>{const k=show(r[s.by]).trim()||'بدون قيمة';if(!g.has(k))g.set(k,[]);g.get(k).push(r)});parts=[...g].map(([n,rows])=>({name:n,rows}));act=0;renderParts();$('#s4').classList.remove('hide');sp=true}
+  else if(s&&Math.floor(+s.count)>0){const n=Math.floor(+s.count),nm=(Array.isArray(s.names)?s.names:[]).map(x=>String(x).trim()).filter(Boolean);while(nm.length&&nm.length<n)nm.push('قسم '+(nm.length+1));$('#names').value=nm.join('\n');$('#nP').value=nm.length||n;$('#splitBtn').click();sp=true}
+  toast((did.length||sp||o.filename?'✨ ':'')+(o.reply||'تم التنفيذ'));$('#nl').value='';
+ }catch(e){local('تعذّر الذكاء الاصطناعي ('+((e&&e.code)||'خطأ')+'). ')}
+ b.disabled=false;b.textContent='✨ نفّذ';
+};
 $('#shBtn').onclick=async()=>{const u='https://claude.ai/artifact/GBK2LeJc1iK6hctG7s4PN4';
  try{if(navigator.share){await navigator.share({title:'مُقسِّم الجداول',url:u});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(u);toast('تم نسخ رابط المشاركة ✓')}catch(e){}
