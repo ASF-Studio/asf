@@ -1,303 +1,87 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<title>مُقسِّم الجداول – معالجة ملفات الإكسل</title>
-<meta name="claude:search" content="أداة عربية (RTL) تعمل داخل المتصفح لرفع ملفات Excel وCSV، وتصفية الصفوف بأوامر بالعربية أو بقواعد، ثم تقسيمها عشوائياً إلى أقسام بأسماء مخصصة وتحميلها كملفات xlsx أو csv أو ZIP. تصميم أبيض وأخضر. تشبه أدوات تقسيم الجداول وتوزيع البيانات.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مُقسِّم الجداول | أوامر عربية وSQL لملفات Excel</title>
+<meta name="description" content="اطلب أي تعديل بكلامك أو SQL، وقسّم ملفات Excel، واحفظ تقدمك وانسخ وشارك النتائج بسهولة.">
+<meta property="og:title" content="مُقسِّم الجداول | Excel على كلامك">
+<meta property="og:description" content="معالجة عربية ذكية لملفات Excel مع حفظ تلقائي بين الأجهزة.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--g:#0f7a52;--g2:#0b5c3e;--gl:#e7f4ee;--bg:#f5f9f7;--c:#fff;--t:#17231e;--m:#5d6f66;--b:#d7e5dd;--w:#fff4d6;--wt:#7a5600;--rd:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g:#2fbf8a;--g2:#1f9a6c;--gl:#14302560;--bg:#0f1714;--c:#17211d;--t:#e8f1ec;--m:#98aca2;--b:#27382f;--w:#3a2f10;--wt:#f2d58a;--rd:#ff8a80;color-scheme:dark}}
-:root[data-theme="dark"]{--g:#2fbf8a;--g2:#1f9a6c;--gl:#14302560;--bg:#0f1714;--c:#17211d;--t:#e8f1ec;--m:#98aca2;--b:#27382f;--w:#3a2f10;--wt:#f2d58a;--rd:#ff8a80;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--t);font:400 15px/1.7 Tajawal,"Segoe UI",Tahoma,Arial,sans-serif}
-header{background:linear-gradient(135deg,var(--g2),var(--g));color:#fff;padding:22px 16px}
-.w{max-width:960px;margin:0 auto;padding:0 14px}
-header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.9}
-.priv{background:var(--gl);border:1px solid var(--b);border-radius:10px;padding:10px 14px;margin:16px 0;color:var(--t);font-size:14px}
-.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:18px;margin:0 0 16px}
-.card h2{margin:0 0 12px;font-size:18px;color:var(--g)}
-.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--g);color:#fff;font-size:14px;margin-inline-end:8px}
-.drop{display:block;border:2px dashed var(--g);border-radius:12px;padding:28px 14px;text-align:center;cursor:pointer;background:var(--gl)}
-.drop.on{background:var(--b)}.drop b{color:var(--g)}.drop small{display:block;color:var(--m)}
-.hide{display:none!important}
-button,select,input,textarea{font:inherit;color:var(--t)}
-button{background:var(--g);color:#fff;border:0;border-radius:9px;padding:8px 16px;cursor:pointer}
-button:hover{background:var(--g2)}button.s{background:transparent;color:var(--g);border:1px solid var(--g)}
-button.s:hover{background:var(--gl)}button:disabled{opacity:.45;cursor:not-allowed}
-select,input,textarea{background:var(--c);border:1px solid var(--b);border-radius:9px;padding:8px 10px;min-width:0}
-textarea{width:100%;resize:vertical}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>.g{flex:1 1 160px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
-.st{background:var(--gl);border-radius:10px;padding:10px;text-align:center}.st b{display:block;font-size:22px;color:var(--g)}.st span{color:var(--m);font-size:13px}
-.tw{overflow-x:auto;border:1px solid var(--b);border-radius:10px;max-width:100%}
-table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:6px 10px;border-bottom:1px solid var(--b);white-space:nowrap;text-align:start}
-th{background:var(--gl);color:var(--g);position:sticky;top:0}
-.warn{background:var(--w);color:var(--wt);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}
-.chip{display:inline-flex;gap:6px;align-items:center;background:var(--gl);border:1px solid var(--b);border-radius:20px;padding:3px 6px 3px 12px;margin:3px}
-.chip button{padding:0 8px;background:transparent;color:var(--rd);font-size:18px;line-height:1.3}
-.ex{background:transparent;color:var(--g);border:1px solid var(--b);font-size:13px;padding:2px 10px;border-radius:20px}
-.sum{margin-top:10px;font-weight:500;color:var(--g)}.sum:empty{display:none}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.tabs button{white-space:nowrap;background:transparent;color:var(--t);border:1px solid var(--b)}
-.tabs button.a{background:var(--g);color:#fff;border-color:var(--g)}
-.lbl{display:block;margin:0 0 4px;color:var(--m);font-size:13px}
-#ld{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:9;color:#fff}
-#ld i{width:42px;height:42px;border:4px solid #fff5;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;display:block;margin:0 auto 10px}
-@keyframes sp{to{transform:rotate(360deg)}}
-#toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--t);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:10;max-width:90vw}
+:root{--bg:#f6f4ee;--ink:#14231c;--green:#1f7a4d;--soft:#e3efe7;--line:#ddd8cc;--muted:#5f6b64}
+*{box-sizing:border-box}body{margin:0;font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--bg);color:var(--ink)}
+svg{width:18px;height:18px;vertical-align:middle}
+.home-shell{max-width:1200px;margin:auto;padding:24px}
+.home-nav{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:20px;color:inherit;text-decoration:none}
+.brand-mark{background:var(--green);color:#fff;border-radius:10px;padding:8px;display:inline-flex}
+.nav-actions{display:flex;gap:16px;align-items:center}.nav-note{color:var(--muted);font-size:14px}
+.btn{border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;gap:8px;align-items:center;text-decoration:none}
+.btn-outline{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn-xl{background:var(--green);color:#fff;padding:16px 28px;font-size:18px}
+.home-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center;padding:72px 0}
+.eyebrow{display:inline-flex;gap:8px;background:var(--soft);color:var(--green);padding:6px 14px;border-radius:99px;font-weight:600}
+h1{font-size:56px;line-height:1.2;margin:20px 0}h1 em{font-style:normal;color:var(--green)}
+.hero-copy p{font-size:18px;line-height:1.8;color:var(--muted)}
+.hero-actions{display:flex;gap:20px;align-items:center;margin:28px 0}.hero-assurance{color:var(--muted)}
+.hero-features{display:flex;flex-wrap:wrap;gap:10px}.hero-features span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;display:inline-flex;gap:6px}
+.hero-demo{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 50px #14231c14}
+.demo-window-bar{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;margin-bottom:16px}.demo-window-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.demo-window-bar span{margin-inline-start:auto}
+.demo-command{display:flex;gap:12px;background:var(--bg);border-radius:12px;padding:16px}.demo-command p{margin:0;line-height:1.8}
+.demo-spark{color:var(--green)}.demo-caret{width:2px;height:22px;background:var(--green);animation:b 1s infinite}@keyframes b{50%{opacity:0}}
+.demo-flow{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--green)}.demo-flow span{flex:1;height:1px;background:var(--line)}
+.demo-parts{display:grid;gap:10px}.demo-parts div{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px}.demo-parts p{margin:0;flex:1;display:grid}.demo-parts small{color:var(--muted)}
+.file-icon{background:var(--soft);color:var(--green);padding:8px;border-radius:8px;display:inline-flex}
+.demo-saved{margin-top:14px;color:var(--green);font-size:14px;display:flex;gap:6px}
+.home-bottom{border-top:1px solid var(--line);padding:28px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+.home-bottom p{margin:0;color:var(--muted)}.home-bottom div{display:flex;gap:16px;align-items:center}.home-bottom b{color:var(--green)}.home-bottom i{width:40px;height:1px;background:var(--line)}
+dialog{border:0;border-radius:16px;padding:24px;width:340px}dialog input{width:100%;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:8px;font:inherit}#msg{color:var(--muted);font-size:14px}
+@media(max-width:860px){.home-hero{grid-template-columns:1fr}h1{font-size:38px}.nav-note{display:none}}
 </style>
 </head>
 <body>
-<header><div class="w"><h1>📊 مُقسِّم الجداول</h1><p>ارفع ملف إكسل واطلب من الذكاء الاصطناعي ما تريد: يصفّي ويقسّم ويسمّي الملفات.</p><div class="row" style="margin-top:10px"><button id="shBtn" style="background:#fff;color:#0b5c3e">🔗 مشاركة</button><input id="shLink" class="hide" readonly dir="ltr" style="flex:1 1 220px"></div></div></header>
-<main class="w">
-<div class="priv">🔒 <b>الخصوصية:</b> تتم المعالجة داخل متصفحك ولا يُرفع ملفك. عند استخدام الذكاء الاصطناعي يُرسَل إليه فقط عناوين الأعمدة وعينة من 5 صفوف ليفهم طلبك.</div>
-
-<section class="card"><h2><span class="n">1</span>رفع الملف</h2>
-<label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
-<b>اسحب الملف وأفلته هنا</b> أو اضغط للاختيار<small>الصيغ المدعومة: xlsx، xls، csv</small></label>
-<div id="warn" style="margin-top:12px"></div>
-<div id="data" class="hide" style="margin-top:12px">
-<div class="row" style="margin-bottom:10px"><span id="fn" style="font-weight:500"></span>
-<select id="sheetSel" class="hide"></select></div>
-<div class="stats" id="stats"></div>
-<div class="tw"><table id="tbl"></table></div>
-<small style="color:var(--m)">المعاينة: أول 8 صفوف من البيانات الحالية.</small></div></section>
-
-<section class="card hide" id="s2"><h2><span class="n">2</span>التصفية</h2>
-<label class="lbl">✨ اطلب بأي صيغة وسينفّذ الذكاء الاصطناعي: تصفية، تقسيم، أسماء أقسام، اسم الملف</label>
-<div class="row"><input class="g" id="nl" placeholder="اكتب أمرك هنا…"><button id="nlBtn">✨ نفّذ</button></div>
-<div style="margin:6px 0 14px"><button class="ex">احذف اللي أعمارهم 60 وفوق</button><button class="ex">احذف اللي رواتبهم أقل من 15000</button><button class="ex">أبقِ اللي في الرياض فقط وقسّمهم بين نورة وعنود وعائشة وسمّ الملف موظفين</button></div>
-<label class="lbl">أو أضف قاعدة يدوياً</label>
-<div class="row"><select id="fm"><option value="del">احذف الصفوف</option><option value="keep">أبقِ الصفوف</option></select>
-<select id="fc" class="g"></select><select id="fo"></select><input id="fv" class="g" placeholder="القيمة"><button class="s" id="addBtn">+ إضافة</button></div>
-<div id="rules" style="margin-top:8px"></div>
-<div class="row" style="margin-top:8px"><button id="applyBtn">تطبيق القواعد</button><button class="s" id="undoBtn">↩ تراجع</button><button class="s" id="resetBtn">إعادة ضبط البيانات الأصلية</button></div>
-<div class="sum" id="sum"></div></section>
-
-<section class="card hide" id="s3"><h2><span class="n">3</span>التقسيم العشوائي</h2>
-<div class="row"><div><label class="lbl">عدد الأقسام</label><input type="number" id="nP" min="1" value="3" style="width:100px"></div></div>
-<label class="lbl" style="margin-top:10px">أسماء الأقسام (اختياري — اسم في كل سطر أو مفصولة بفاصلة؛ عددها يحدد عدد الأقسام)</label>
-<textarea id="names" rows="3" placeholder="نورة&#10;عنود&#10;عائشة"></textarea>
-<label class="lbl" style="margin-top:10px">اسم ملف الإكسل (اختياري — يُضاف قبل اسم كل قسم، وهو اسم ملف ZIP)</label><input id="base" placeholder="مثال: موظفين" style="width:100%;max-width:320px"><div style="margin-top:10px"><button id="splitBtn">🔀 اخلط وقسّم</button></div></section>
-
-<section class="card hide" id="s4"><h2><span class="n">4</span>الأقسام والتحميل</h2>
-<div class="tw" style="margin-bottom:14px"><table id="plist"></table></div><label class="lbl">معاينة قسم:</label><div class="tabs" id="tabs"></div><div id="panel"></div>
-<div class="row" style="margin-top:14px;border-top:1px solid var(--b);padding-top:12px"><button id="zipBtn">⬇ تحميل كل ملفات Excel (ZIP)</button></div></section>
+<main class="home-shell">
+<nav class="home-nav">
+ <a href="#" class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span><span>مُقسِّم الجداول</span></a>
+ <div class="nav-actions"><span class="nav-note">ملفاتك وتعديلاتك، محفوظة دائمًا</span><button class="btn btn-outline" id="authBtn">تسجيل الدخول</button></div>
+</nav>
+<section class="home-hero">
+ <div class="hero-copy">
+  <div class="eyebrow">✦ مساعدك العربي لملفات Excel</div>
+  <h1>لا تتعلّم المعادلات.<br><em>احكِ اللي تبيه.</em></h1>
+  <p>ارفع ملفك، اكتب طلبك بأي صياغة أو استخدم SQL، وحمّل النتيجة كملف Excel حقيقي. شغلك كله محفوظ ويرجع لك من أي جهاز.</p>
+  <div class="hero-actions"><a class="btn btn-xl" href="workspace.html">ابدأ مع ملفك ←</a><span class="hero-assurance">✓ بدون تثبيت أي برنامج</span></div>
+  <div class="hero-features"><span>✦ يفهم اللهجات</span><span>{ } يدعم SQL</span><span>☁ حفظ بين الأجهزة</span><span>⧉ نسخ ومشاركة</span></div>
+ </div>
+ <div class="hero-demo" aria-label="مثال على استخدام الأداة">
+  <div class="demo-window-bar"><i></i><i></i><i></i><span>موظفون.xlsx</span></div>
+  <div class="demo-command"><span class="demo-spark">✦</span><p>احذف اللي رواتبهم أقل من 15 ألف،<br>وقسّم الباقي بين نورة وعنود</p><span class="demo-caret"></span></div>
+  <div class="demo-flow"><span></span><b>تم تنفيذ طلبك</b><span></span></div>
+  <div class="demo-parts">
+   <div><span class="file-icon">▦</span><p><b>نورة.xlsx</b><small>128 صف · جاهز للإرسال</small></p>✓</div>
+   <div><span class="file-icon">▦</span><p><b>عنود.xlsx</b><small>127 صف · جاهز للإرسال</small></p>✓</div>
+  </div>
+  <div class="demo-saved">☁ حُفظ تلقائيًا في حسابك</div>
+ </div>
+</section>
+<section class="home-bottom">
+ <p>من ملف واحد إلى النتيجة الجاهزة</p>
+ <div><span><b>01</b> ارفع الملف</span><i></i><span><b>02</b> اكتب طلبك</span><i></i><span><b>03</b> انسخ أو شارك</span></div>
+</section>
 </main>
-<div id="ld" class="hide"><div><i></i><span id="ldt">جارٍ المعالجة…</span></div></div>
-<div id="toast" class="hide"></div>
+<dialog id="dlg"><h3>تسجيل الدخول</h3>
+ <input id="email" type="email" placeholder="البريد الإلكتروني"><input id="pass" type="password" placeholder="كلمة المرور">
+ <button class="btn btn-xl" id="login" style="width:100%;justify-content:center">دخول</button>
+ <button class="btn btn-outline" id="signup" style="width:100%;justify-content:center;margin-top:8px">حساب جديد</button>
+ <p id="msg"></p></dialog>
 <script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let H=[],orig=[],R=[],hist=[],rules=[],parts=[],act=0,fname='',wbk=null,dl=null,tt,cols=null,pt;
-let ai=null;try{if(window.claude){window.claude.use("downloads").then(d=>dl=d).catch(()=>{});window.claude.use("sample").then(s=>ai=s).catch(()=>{})}}catch(e){}
-const OPS=[['gt','أكبر من'],['gte','أكبر من أو يساوي'],['lt','أصغر من'],['lte','أصغر من أو يساوي'],['eq','يساوي'],['ne','لا يساوي'],['contains','يحتوي على'],['notcontains','لا يحتوي على'],['startswith','يبدأ بـ'],['endswith','ينتهي بـ'],['empty','فارغ'],['notempty','غير فارغ']];
-const opL=o=>OPS.find(x=>x[0]===o)[1],fmtN=n=>n.toLocaleString('en-US');
-const nd=s=>String(s).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,'.').replace(/[,،٬]/g,'');
-const nt=s=>String(s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652\u0640]/g,'').trim();
-const num=v=>{if(typeof v==='number')return v;const s=nd(v).trim();return s!==''&&!isNaN(s)?+s:NaN};
-const show=v=>v instanceof Date?v.toISOString().slice(0,10):String(v??'');
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),3500)}
-function busy(on,m){$('#ldt').textContent=m||'جارٍ المعالجة…';$('#ld').classList.toggle('hide',!on);return new Promise(r=>setTimeout(r,40))}
-
-/* ---------- القراءة ---------- */
-async function load(f){
- if(!f)return;await busy(true,'جارٍ قراءة الملف…');
- try{const buf=await f.arrayBuffer();
-  if(/\.csv$/i.test(f.name)){let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\uFFFD')){try{t=new TextDecoder('windows-1256').decode(buf)}catch(e){}}wbk=XLSX.read(t,{type:'string',cellDates:true})}
-  else wbk=XLSX.read(buf,{type:'array',cellDates:true});
-  fname=f.name;const ss=$('#sheetSel');ss.innerHTML=wbk.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('');
-  ss.classList.toggle('hide',wbk.SheetNames.length<2);loadSheet(wbk.SheetNames[0]);
- }catch(e){toast('تعذرت قراءة الملف، تأكد أنه ملف إكسل أو CSV سليم')}
- await busy(false);
-}
-function loadSheet(n){
- const a=XLSX.utils.sheet_to_json(wbk.Sheets[n],{header:1,defval:'',raw:true});
- while(a.length&&a[a.length-1].every(v=>v===''))a.pop();
- if(a.length<1){toast('الملف فارغ');return}
- const W=Math.max(...a.map(r=>r.length)),w=[];let ec=0,dup=0,longer=0;const seen={};
- H=Array.from({length:W},(_,i)=>{let h=String(a[0][i]??'').trim();if(!h){ec++;h='عمود '+(i+1)}
-  if(seen[h]){dup++;h+=' ('+(++seen[h])+')'}else seen[h]=1;return h});
- orig=a.slice(1).map(r=>{if(r.length>a[0].length)longer++;return Array.from({length:W},(_,i)=>r[i]??'')});
- if(ec)w.push(`يوجد ${ec} عمود بلا عنوان، وقد سُمّي تلقائياً.`);
- if(dup)w.push(`يوجد ${dup} عمود بعنوان مكرر، وقد أُضيف إليه رقم للتمييز.`);
- if(longer)w.push(`بعض الصفوف (${longer}) تحتوي قيماً أكثر من عدد العناوين.`);
- const empt=H.filter((_,i)=>orig.length&&orig.every(r=>r[i]===''));if(empt.length)w.push('أعمدة فارغة تماماً: '+empt.join('، '));
- if(!orig.length)w.push('لا توجد صفوف بيانات بعد صف العناوين.');
- $('#warn').innerHTML=w.map(x=>`<div class="warn">⚠️ ${esc(x)}</div>`).join('');
- R=orig;hist=[];rules=[];parts=[];cols=null;$('#sum').textContent='';$('#fn').textContent='📄 '+fname;
- $('#fc').innerHTML=H.map((h,i)=>`<option value="${i}">${esc(h)}</option>`).join('');
- ['#data','#s2','#s3'].forEach(s=>$(s).classList.remove('hide'));$('#s4').classList.add('hide');
- renderAll();toast('تم تحميل الملف بنجاح ✓');
-}
-function renderAll(){
- $('#stats').innerHTML=[[orig.length,'إجمالي الصفوف الأصلية'],[R.length,'الصفوف الحالية'],[H.length,'عدد الأعمدة'],[orig.length-R.length,'الصفوف المحذوفة']].map(x=>`<div class="st"><b>${fmtN(x[0])}</b><span>${x[1]}</span></div>`).join('');
- $('#tbl').innerHTML='<tr>'+H.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+R.slice(0,8).map(r=>'<tr>'+r.map(v=>`<td>${esc(show(v))}</td>`).join('')+'</tr>').join('');
- $('#undoBtn').disabled=!hist.length;renderRules();persist();
-}
-
-/* ---------- التصفية ---------- */
-function match(r,x){if(x.any)return x.any.some(y=>match(r,y));const v=r[x.c],s=show(v).trim();
- switch(x.op){case'empty':return s==='';case'notempty':return s!=='';
- case'contains':return nt(s).includes(nt(x.val));case'notcontains':return!nt(s).includes(nt(x.val));case'startswith':return nt(s).startsWith(nt(x.val));case'endswith':return nt(s).endsWith(nt(x.val));
- case'eq':case'ne':{const a=num(v),b=num(x.val),e=(!isNaN(a)&&!isNaN(b))?a===b:nt(s)===nt(x.val);return x.op==='eq'?e:!e}}
- const a=num(v),b=num(x.val);if(isNaN(a)||isNaN(b))return false;
- return x.op==='gt'?a>b:x.op==='gte'?a>=b:x.op==='lt'?a<b:a<=b}
-const lab1=x=>`${H[x.c]} ${opL(x.op)}${['empty','notempty'].includes(x.op)?'':' '+x.val}`;const label=x=>(x.mode==='keep'?'إبقاء: ':'حذف: ')+(x.any?x.any.map(lab1).join(' أو '):lab1(x));
-function renderRules(){$('#rules').innerHTML=rules.map((x,i)=>`<span class="chip">${esc(label(x))}<button data-i="${i}" title="حذف القاعدة">×</button></span>`).join('');$('#applyBtn').disabled=!rules.length}
-function applyRules(list){
- const b=R.length;hist.push(R);let cur=R;list.forEach(x=>{cur=cur.filter(r=>x.mode==='keep'?match(r,x):!match(r,x))});R=cur;parts=[];$('#s4').classList.add('hide');
- const d=b-R.length;$('#sum').textContent=`✓ تم حذف ${fmtN(d)} صف، وتبقّى ${fmtN(R.length)} صف.`;renderAll();
-}
-function parseNL(raw){
- const tn=nt(nd(raw));let mode=null;
- if(/(احذف|امسح|استبعد|ازل|شيل|الغ)/.test(tn))mode='del';else if(/(ابق|احتفظ|خلي|فقط)/.test(tn))mode='keep';
- if(!mode)return'ابدأ الأمر بكلمة مثل «احذف» أو «أبقِ».';
- let c=-1,best=0;H.forEach((h,i)=>{for(const k of[nt(h),nt(h).replace(/^ال/,'')]){if(k.length>1&&tn.includes(k)&&k.length>best){best=k.length;c=i}}});
- if(c<0){const G=[['عمر','عمار','age'],['راتب','رواتب','مرتب','salary','اجر'],['مدين','مدن','city'],['جوال','هاتف','phone','موبايل'],['بريد','ايميل','email'],['اسم','name']];
-  for(const g of G){if(g.some(w=>tn.includes(w))){const i=H.findIndex(h=>g.some(w=>nt(h).includes(w)));if(i>=0){c=i;break}}}}
- if(c<0)return'لم أتعرف على العمود المقصود. جرّب كتابة اسم العمود كما هو في الجدول.';
- const m=tn.match(/-?\d+(\.\d+)?/);let op=null,val=m?m[0]:'';
- if(/(فارغ|فاضي|خالي)/.test(tn))op='empty';
- else if(/(وفوق|فاكثر|واكثر|وما فوق|فما فوق|او اكثر|او اكبر)/.test(tn))op='gte';
- else if(/(فاقل|واقل|وما دون|وما تحت|او اقل|او اصغر|ودون)/.test(tn))op='lte';
- else if(/(اقل من|اصغر من|دون|تحت)/.test(tn))op='lt';
- else if(/(اكثر من|اكبر من|اعلي من|فوق|اعلي)/.test(tn))op='gt';
- else if(/(يحتوي|يحوي|تحتوي|يتضمن|يشمل|فيه)/.test(tn)){op='contains';val=tn.split(/(?:يحتوي|يحوي|تحتوي|يتضمن|يشمل|فيه)(?:\s+علي)?/).pop().replace(/["'«»]/g,'').trim()}
- else if(m||/(يساوي|=)/.test(tn))op='eq';
- if(!op)return'لم أفهم الشرط. استخدم مثلاً: أقل من، أكثر من، وفوق، يساوي، يحتوي، فارغ.';
- if(op!=='empty'&&val==='')return'لم أجد القيمة في الأمر.';
- return{mode,c,op,val}
-}
-$('#nlBtn').onclick=async()=>{
- const q=$('#nl').value.trim();if(!q)return;
- const local=()=>{const r=parseNL(q);if(typeof r==='string'){toast(r);return}applyRules([r]);toast('نُفّذ: '+label(r));$('#nl').value=''};
- if(!ai)return local();
- const b=$('#nlBtn');b.disabled=true;b.textContent='⏳ جارٍ التنفيذ…';
- try{
-  const p=`أنت محرك تصفية جداول. عناوين الأعمدة بالترتيب (الفهرس يبدأ من 0): ${JSON.stringify(H)}. عينة من الصفوف: ${JSON.stringify(R.slice(0,5).map(r=>r.map(show)))}. عدد الصفوف الحالي: ${R.length}.\nطلب المستخدم: ${q}\nأعد JSON فقط بلا أي نص آخر بهذا الشكل:\n{"rules":[{"mode":"del أو keep","c":فهرس العمود,"op":"gt|gte|lt|lte|eq|ne|contains|empty|notempty","val":"القيمة كنص"}],"split":null أو {"count":عدد,"names":["أسماء اختيارية"]},"filename":null أو "اسم الملف","reply":"جملة عربية قصيرة تلخص ما فعلته"}\nتُطبَّق القواعد بالترتيب، وكل قاعدة تحذف الصفوف المطابقة (del) أو تُبقي المطابقة فقط (keep). للشرط «أو» في الحذف استخدم قاعدتي حذف. ضع split فقط إذا طلب التقسيم، وfilename فقط إذا طلب تسمية الملف. إن لم يكن الطلب مفهوماً أو لا يخص الجدول فأعد rules فارغة وsplit وfilename بقيمة null واشرح السبب في reply.`;
-  const o=await ai.json(p,{modelTier:'quick'});
-  const ok=(Array.isArray(o.rules)?o.rules:[]).filter(x=>x&&['del','keep'].includes(x.mode)&&Number.isInteger(x.c)&&x.c>=0&&x.c<H.length&&OPS.some(y=>y[0]===x.op)).map(x=>({mode:x.mode,c:x.c,op:x.op,val:String(x.val??'')}));
-  const s=o.split,n=s?Math.floor(+s.count):0;
-  if(o.filename)$('#base').value=String(o.filename).slice(0,60);
-  if(ok.length)applyRules(ok);
-  if(n>0){const nm=(Array.isArray(s.names)?s.names:[]).map(x=>String(x).trim()).filter(Boolean);while(nm.length&&nm.length<n)nm.push('قسم '+(nm.length+1));$('#names').value=nm.join('\n');$('#nP').value=nm.length||n;$('#splitBtn').click()}
-  toast((ok.length||n>0||o.filename?'✨ ':'')+(o.reply||'تم التنفيذ'));$('#nl').value='';
- }catch(e){local()}
- b.disabled=false;b.textContent='✨ نفّذ';
-};
-$('#nl').onkeydown=e=>{if(e.key==='Enter')$('#nlBtn').click()};
-document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{$('#nl').value=b.textContent;$('#nl').focus()});
-$('#fo').innerHTML=OPS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
-$('#fo').onchange=()=>$('#fv').classList.toggle('hide',['empty','notempty'].includes($('#fo').value));
-$('#addBtn').onclick=()=>{const op=$('#fo').value,val=$('#fv').value.trim();if(!['empty','notempty'].includes(op)&&val===''){toast('أدخل القيمة أولاً');return}
- rules.push({mode:$('#fm').value,c:+$('#fc').value,op,val});$('#fv').value='';renderRules()};
-$('#rules').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){rules.splice(+i,1);renderRules()}};
-$('#applyBtn').onclick=()=>{const l=rules;rules=[];applyRules(l)};
-$('#undoBtn').onclick=()=>{if(hist.length){R=hist.pop();parts=[];$('#s4').classList.add('hide');$('#sum').textContent=`↩ تم التراجع. الصفوف الحالية: ${fmtN(R.length)}.`;renderAll()}};
-$('#resetBtn').onclick=()=>{R=orig;hist=[];rules=[];parts=[];cols=null;$('#s4').classList.add('hide');$('#sum').textContent='↺ أُعيدت البيانات الأصلية.';renderAll()};
-
-/* ---------- التقسيم ---------- */
-function names(){return $('#names').value.split(/[\n,،]+/).map(s=>s.trim()).filter(Boolean)}
-$('#names').oninput=()=>{const n=names().length;if(n)$('#nP').value=n};
-$('#splitBtn').onclick=async()=>{
- const nm=names();let N=nm.length||Math.floor(+$('#nP').value);
- if(!R.length){toast('لا توجد صفوف للتقسيم');return}
- if(!(N>=1)){toast('أدخل عدد أقسام صحيحاً');return}
- if(N>R.length){toast(`عدد الأقسام (${N}) أكبر من عدد الصفوف (${R.length})`);return}
- await busy(true,'جارٍ الخلط والتقسيم…');
- const a=R.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
- const used={};parts=Array.from({length:N},(_,i)=>{let n=nm[i]||'قسم '+(i+1);if(used[n])n+=' ('+(++used[n])+')';else used[n]=1;return{name:n,rows:[]}});
- a.forEach((r,k)=>parts[k%N].rows.push(r));act=0;renderParts();$('#s4').classList.remove('hide');
- await busy(false);$('#s4').scrollIntoView({behavior:'smooth'});toast(`تم تقسيم ${fmtN(R.length)} صف إلى ${N} أقسام ✓`);
-};
-function renderParts(){
- persist();$('#plist').innerHTML='<tr><th>#</th><th>القسم</th><th>الصفوف</th><th>ملف Excel</th></tr>'+parts.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(fn2(p))}.xlsx</td><td>${fmtN(p.rows.length)}</td><td><button data-d="${i}">⬇ تحميل Excel</button></td></tr>`).join('');
- $('#tabs').innerHTML=parts.map((p,i)=>`<button class="${i===act?'a':''}" data-i="${i}">${esc(p.name)} (${fmtN(p.rows.length)})</button>`).join('');
- const p=parts[act];
- $('#panel').innerHTML=`<p style="margin:4px 0 8px"><b>${esc(p.name)}</b> — ${fmtN(p.rows.length)} صف</p><div class="tw"><table><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${p.rows.slice(0,5).map(r=>'<tr>'+r.map(v=>`<td>${esc(show(v))}</td>`).join('')+'</tr>').join('')}</table></div><div class="row" style="margin-top:10px"><button data-f="xlsx">⬇ تحميل ملف Excel</button></div>`;
-}
-$('#tabs').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){act=+i;renderParts()}};
-$('#panel').onclick=e=>{const f=e.target.dataset.f;if(f==='copy')copyPart(parts[act]);else if(f)one(parts[act],'xlsx')};
-$('#plist').onclick=e=>{const d=e.target.dataset;if(d.d!==undefined)one(parts[+d.d],'xlsx');if(d.k!==undefined)copyPart(parts[+d.k])};
-async function copyPart(p){const t=[H,...p.rows].map(r=>r.map(v=>show(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
- try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();if(!ok){toast('تعذر النسخ، حمّل ملف Excel بدلاً منه');return}}
- toast(`تم نسخ ${fmtN(p.rows.length)} صف من «${p.name}» ✓ الصقها في إكسل`)}
-const safe=n=>n.replace(/[\\\/:*?"<>|]/g,'_').trim()||'قسم';
-function build(p,f){
- const ix=cols||H.map((_,i)=>i),hh=ix.map(i=>H[i]),rr=p.rows.map(r=>ix.map(i=>r[i]));
- const ws=XLSX.utils.aoa_to_sheet([hh,...rr],{cellDates:true});
- ws['!cols']=hh.map((h,j)=>({wch:Math.min(40,Math.max(String(h).length,...rr.slice(0,200).map(r=>show(r[j]).length))+2)}));ws['!autofilter']={ref:ws['!ref']};
- if(f==='csv')return'\uFEFF'+XLSX.utils.sheet_to_csv(ws);
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,p.name.replace(/[\\\/?*\[\]:]/g,'').slice(0,31)||'Sheet1');
- wb.Workbook={Views:[{RTL:true}]};return XLSX.write(wb,{bookType:'xlsx',type:'array'});
-}
-async function save(filename,data){
- if(!dl){toast('ميزة التحميل غير متاحة في هذا العرض. افتح الصفحة من claude.ai');return}
- try{await dl.save({filename,data})}catch(e){if(!e||e.code!=='declined')toast('تعذر حفظ الملف'+(e&&e.message?': '+e.message:''))}
-}
-const fn2=p=>{const b=$('#base').value.trim();return safe(b?b+' - '+p.name:p.name)};
-function one(p,f){save(fn2(p)+'.'+f,build(p,f))}
-$('#zipBtn').onclick=async()=>{
- if(!parts.length)return;if(typeof JSZip==='undefined'){toast('مكتبة ZIP غير متاحة، حمّل الأقسام فرادى');return}
- const f='xlsx';await busy(true,'جارٍ تجهيز الملف المضغوط…');
- try{const z=new JSZip();parts.forEach(p=>z.file(fn2(p)+'.'+f,build(p,f)));const b=await z.generateAsync({type:'blob'});await busy(false);await save(safe($('#base').value.trim()||'الأقسام')+'.zip',b)}
- catch(e){await busy(false);toast('تعذر إنشاء ملف ZIP')}
-};
-
-/* ---------- الرفع ---------- */
-const dz=$('#drop');
-$('#file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
-['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('on')}));
-['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('on')}));
-dz.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
-$('#sheetSel').onchange=e=>loadSheet(e.target.value);
-/* حفظ التقدم تلقائياً في المتصفح */
-function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('splitter',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
-async function put(v){try{const d=await idb();d.transaction('s','readwrite').objectStore('s').put(v,'st')}catch(e){}}
-async function getSt(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('s').objectStore('s').get('st');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
-function persist(){clearTimeout(pt);pt=setTimeout(()=>{if(!H.length)return;const m=new Map(orig.map((r,i)=>[r,i])),ix=a=>a.map(r=>m.get(r));put({fname,H,orig,R:ix(R),hist:hist.map(ix),parts:parts.map(p=>({name:p.name,rows:ix(p.rows)})),cols,act,base:$('#base').value,names:$('#names').value,nP:$('#nP').value})},400)}
-$('#base').addEventListener('input',persist);$('#names').addEventListener('input',persist);
-(async()=>{const st=await getSt();if(!st||!st.orig||!st.H||H.length)return;
- H=st.H;orig=st.orig;const mp=a=>(a||[]).map(i=>orig[i]).filter(Boolean);R=mp(st.R);hist=(st.hist||[]).map(mp);parts=(st.parts||[]).map(p=>({name:p.name,rows:mp(p.rows)}));cols=st.cols||null;fname=st.fname||'';act=st.act||0;
- $('#fn').textContent='📄 '+fname;$('#fc').innerHTML=H.map((h,i)=>`<option value="${i}">${esc(h)}</option>`).join('');
- ['#data','#s2','#s3'].forEach(s=>$(s).classList.remove('hide'));$('#base').value=st.base||'';$('#names').value=st.names||'';$('#nP').value=st.nP||3;
- renderAll();if(parts.length){if(act>=parts.length)act=0;$('#s4').classList.remove('hide');renderParts()}
- toast('تمت استعادة عملك السابق ✓')})();
-/* منفّذ الأوامر بالذكاء الاصطناعي: يفهم أي صيغة */
-$('#nlBtn').onclick=async()=>{
- const q=$('#nl').value.trim();if(!q)return;
- const local=why=>{const r=parseNL(q);if(typeof r==='string'){toast((why||'')+r);return}applyRules([r]);toast('نُفّذ: '+label(r));$('#nl').value=''};
- if(!ai)return local('الذكاء الاصطناعي غير متاح في هذا العرض. ');
- const b=$('#nlBtn');b.disabled=true;b.textContent='⏳ جارٍ التنفيذ…';
- try{
-  const p=`أنت منفّذ أوامر لجدول بيانات. افهم أي طلب بأي صياغة أو لهجة (خليجية أو غيرها) ولا تشترط صيغة محددة.\nعناوين الأعمدة (الفهرس يبدأ من 0): ${JSON.stringify(H)}\nعينة من الصفوف: ${JSON.stringify(R.slice(0,5).map(r=>r.map(show)))}\nعدد الصفوف الحالي: ${R.length}\nطلب المستخدم: ${q}\n\nأعد JSON فقط بلا أي نص آخر بهذا الشكل:\n{"steps":[...],"split":null,"filename":null,"reply":"جملة عربية قصيرة تلخص ما نُفّذ"}\nأنواع الخطوات (تُنفَّذ بالترتيب):\n{"type":"filter","mode":"del أو keep","any":[{"c":فهرس,"op":"gt|gte|lt|lte|eq|ne|contains|notcontains|startswith|endswith|empty|notempty","val":"نص"}]}  ← تُطبَّق الشروط داخل any بمعنى «أو»؛ للشرط «و» استخدم خطوتين متتاليتين من نوع keep.\n{"type":"sort","c":فهرس,"dir":"asc أو desc"}\n{"type":"dedupe","c":فهرس أو null}  ← إزالة المكرر\n{"type":"limit","n":عدد,"from":"first|last|random"}\n{"type":"cols","keep":[فهارس الأعمدة المطلوب تصديرها بالترتيب]}\nالتقسيم: "split":{"count":عدد,"names":[أسماء اختيارية]} للتقسيم العشوائي، أو {"by":فهرس عمود} للتقسيم حسب قيم عمود. ضعه فقط إذا طُلب تقسيم. filename فقط إذا طُلبت تسمية الملف.\nإذا كان الطلب لا يمكن تنفيذه بهذه الأدوات فنفّذ أقرب ما يمكن واشرح في reply، وإن لم يُفهم فاترك steps فارغة واشرح.`;
-  const o=await ai.json(p,{modelTier:'default'});
-  const okc=x=>x&&Number.isInteger(x.c)&&x.c>=0&&x.c<H.length&&OPS.some(y=>y[0]===x.op),mapc=x=>({c:x.c,op:x.op,val:String(x.val??'')});
-  let cur=R;const did=[],b0=R.length;
-  for(const s of(Array.isArray(o.steps)?o.steps:[])){if(!s)continue;
-   if(s.type==='filter'&&['del','keep'].includes(s.mode)){const cs=(Array.isArray(s.any)?s.any:[s]).filter(okc).map(mapc);if(cs.length){const x={mode:s.mode,any:cs};cur=cur.filter(r=>s.mode==='keep'?match(r,x):!match(r,x));did.push(label(x))}}
-   else if(s.type==='sort'&&okc({c:s.c,op:'eq'})){const k=s.c,d=s.dir==='desc'?-1:1;cur=cur.slice().sort((a,z)=>{const x=a[k],y=z[k],ex=show(x)==='',ey=show(y)==='';if(ex||ey)return ex-ey;const nx=num(x),ny=num(y);return d*((!isNaN(nx)&&!isNaN(ny))?nx-ny:show(x).localeCompare(show(y),'ar'))});did.push('ترتيب حسب '+H[k])}
-   else if(s.type==='dedupe'){const k=Number.isInteger(s.c)&&s.c>=0&&s.c<H.length?s.c:null,seen=new Set();cur=cur.filter(r=>{const key=k===null?r.map(show).join('¦'):nt(show(r[k]));if(seen.has(key))return false;seen.add(key);return true});did.push('إزالة المكرر')}
-   else if(s.type==='limit'&&+s.n>0){const n=Math.floor(+s.n);if(s.from==='last')cur=cur.slice(-n);else if(s.from==='random'){const a=cur.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}cur=a.slice(0,n)}else cur=cur.slice(0,n);did.push('تحديد '+fmtN(n)+' صف')}
-   else if(s.type==='cols'&&Array.isArray(s.keep)){const k=[...new Set(s.keep.filter(i=>Number.isInteger(i)&&i>=0&&i<H.length))];if(k.length){cols=k;did.push('أعمدة التصدير: '+k.map(i=>H[i]).join('، '))}}
-  }
-  if(did.length){hist.push(R);R=cur;parts=[];$('#s4').classList.add('hide');$('#sum').textContent=`✓ ${did.join(' ← ')} — الصفوف الآن ${fmtN(R.length)} (المحذوف ${fmtN(b0-R.length)})`;renderAll()}
-  if(o.filename)$('#base').value=String(o.filename).slice(0,60);
-  const s=o.split;let sp=false;
-  if(s&&Number.isInteger(s.by)&&s.by>=0&&s.by<H.length&&R.length){const g=new Map();R.forEach(r=>{const k=show(r[s.by]).trim()||'بدون قيمة';if(!g.has(k))g.set(k,[]);g.get(k).push(r)});parts=[...g].map(([n,rows])=>({name:n,rows}));act=0;renderParts();$('#s4').classList.remove('hide');sp=true}
-  else if(s&&Math.floor(+s.count)>0){const n=Math.floor(+s.count),nm=(Array.isArray(s.names)?s.names:[]).map(x=>String(x).trim()).filter(Boolean);while(nm.length&&nm.length<n)nm.push('قسم '+(nm.length+1));$('#names').value=nm.join('\n');$('#nP').value=nm.length||n;$('#splitBtn').click();sp=true}
-  toast((did.length||sp||o.filename?'✨ ':'')+(o.reply||'تم التنفيذ'));$('#nl').value='';
- }catch(e){local('تعذّر الذكاء الاصطناعي ('+((e&&e.code)||'خطأ')+'). ')}
- b.disabled=false;b.textContent='✨ نفّذ';
-};
-$('#shBtn').onclick=async()=>{const u='https://claude.ai/artifact/GBK2LeJc1iK6hctG7s4PN4';
- try{if(navigator.share){await navigator.share({title:'مُقسِّم الجداول',url:u});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(u);toast('تم نسخ رابط المشاركة ✓')}catch(e){}
- const i=$('#shLink');i.value=u;i.classList.remove('hide');i.select()};
+const sb = supabase.createClient("https://cursiwpgzaisednzpjsi.supabase.co","sb_publishable_hZ653h1LL_jnaHMLRw1-ng_vsSyQs57");
+const $=id=>document.getElementById(id), dlg=$("dlg"), msg=$("msg");
+async function refresh(){const {data:{user}}=await sb.auth.getUser();$("authBtn").textContent=user?"تسجيل الخروج":"تسجيل الدخول";return user}
+$("authBtn").onclick=async()=>{if(await refresh()){await sb.auth.signOut();refresh()}else dlg.showModal()};
+$("login").onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("pass").value});msg.textContent=error?error.message:"تم الدخول";if(!error){dlg.close();refresh()}};
+$("signup").onclick=async()=>{const {error}=await sb.auth.signUp({email:$("email").value,password:$("pass").value});msg.textContent=error?error.message:"تحقق من بريدك لتفعيل الحساب"};
+dlg.onclick=e=>{if(e.target===dlg)dlg.close()};refresh();
 </script>
-</body>
-</html>
+</body></html>
