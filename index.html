@@ -85,8 +85,8 @@ th{background:var(--gl);color:var(--g);position:sticky;top:0}
 <label class="lbl" style="margin-top:10px">اسم ملف الإكسل (اختياري — يُضاف قبل اسم كل قسم، وهو اسم ملف ZIP)</label><input id="base" placeholder="مثال: موظفين" style="width:100%;max-width:320px"><div style="margin-top:10px"><button id="splitBtn">🔀 اخلط وقسّم</button></div></section>
 
 <section class="card hide" id="s4"><h2><span class="n">4</span>الأقسام والتحميل</h2>
-<div class="tabs" id="tabs"></div><div id="panel"></div>
-<div class="row" style="margin-top:14px;border-top:1px solid var(--b);padding-top:12px"><select id="fmt"><option value="xlsx">Excel (xlsx)</option><option value="csv">CSV</option></select><button id="zipBtn">⬇ تحميل الكل (ZIP)</button></div></section>
+<div class="tw" style="margin-bottom:14px"><table id="plist"></table></div><label class="lbl">معاينة قسم:</label><div class="tabs" id="tabs"></div><div id="panel"></div>
+<div class="row" style="margin-top:14px;border-top:1px solid var(--b);padding-top:12px"><button id="zipBtn">⬇ تحميل كل ملفات Excel (ZIP)</button></div></section>
 </main>
 <div id="ld" class="hide"><div><i></i><span id="ldt">جارٍ المعالجة…</span></div></div>
 <div id="toast" class="hide"></div>
@@ -215,12 +215,17 @@ $('#splitBtn').onclick=async()=>{
  await busy(false);$('#s4').scrollIntoView({behavior:'smooth'});toast(`تم تقسيم ${fmtN(R.length)} صف إلى ${N} أقسام ✓`);
 };
 function renderParts(){
+ $('#plist').innerHTML='<tr><th>#</th><th>القسم</th><th>الصفوف</th><th>ملف Excel</th></tr>'+parts.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(fn2(p))}.xlsx</td><td>${fmtN(p.rows.length)}</td><td><button data-d="${i}">⬇ تحميل</button> <button class="s" data-k="${i}">📋 نسخ</button></td></tr>`).join('');
  $('#tabs').innerHTML=parts.map((p,i)=>`<button class="${i===act?'a':''}" data-i="${i}">${esc(p.name)} (${fmtN(p.rows.length)})</button>`).join('');
  const p=parts[act];
- $('#panel').innerHTML=`<p style="margin:4px 0 8px"><b>${esc(p.name)}</b> — ${fmtN(p.rows.length)} صف</p><div class="tw"><table><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${p.rows.slice(0,5).map(r=>'<tr>'+r.map(v=>`<td>${esc(show(v))}</td>`).join('')+'</tr>').join('')}</table></div><div class="row" style="margin-top:10px"><button data-f="xlsx">⬇ Excel (xlsx)</button><button class="s" data-f="csv">⬇ CSV</button></div>`;
+ $('#panel').innerHTML=`<p style="margin:4px 0 8px"><b>${esc(p.name)}</b> — ${fmtN(p.rows.length)} صف</p><div class="tw"><table><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${p.rows.slice(0,5).map(r=>'<tr>'+r.map(v=>`<td>${esc(show(v))}</td>`).join('')+'</tr>').join('')}</table></div><div class="row" style="margin-top:10px"><button data-f="xlsx">⬇ تحميل Excel</button><button class="s" data-f="copy">📋 نسخ للصق في إكسل</button></div>`;
 }
 $('#tabs').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){act=+i;renderParts()}};
-$('#panel').onclick=e=>{const f=e.target.dataset.f;if(f)one(parts[act],f)};
+$('#panel').onclick=e=>{const f=e.target.dataset.f;if(f==='copy')copyPart(parts[act]);else if(f)one(parts[act],'xlsx')};
+$('#plist').onclick=e=>{const d=e.target.dataset;if(d.d!==undefined)one(parts[+d.d],'xlsx');if(d.k!==undefined)copyPart(parts[+d.k])};
+async function copyPart(p){const t=[H,...p.rows].map(r=>r.map(v=>show(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();if(!ok){toast('تعذر النسخ، حمّل ملف Excel بدلاً منه');return}}
+ toast(`تم نسخ ${fmtN(p.rows.length)} صف من «${p.name}» ✓ الصقها في إكسل`)}
 const safe=n=>n.replace(/[\\\/:*?"<>|]/g,'_').trim()||'قسم';
 function build(p,f){
  const ws=XLSX.utils.aoa_to_sheet([H,...p.rows],{cellDates:true});
@@ -236,7 +241,7 @@ const fn2=p=>{const b=$('#base').value.trim();return safe(b?b+' - '+p.name:p.nam
 function one(p,f){save(fn2(p)+'.'+f,build(p,f))}
 $('#zipBtn').onclick=async()=>{
  if(!parts.length)return;if(typeof JSZip==='undefined'){toast('مكتبة ZIP غير متاحة، حمّل الأقسام فرادى');return}
- const f=$('#fmt').value;await busy(true,'جارٍ تجهيز الملف المضغوط…');
+ const f='xlsx';await busy(true,'جارٍ تجهيز الملف المضغوط…');
  try{const z=new JSZip();parts.forEach(p=>z.file(fn2(p)+'.'+f,build(p,f)));const b=await z.generateAsync({type:'blob'});await busy(false);await save(safe($('#base').value.trim()||'الأقسام')+'.zip',b)}
  catch(e){await busy(false);toast('تعذر إنشاء ملف ZIP')}
 };
